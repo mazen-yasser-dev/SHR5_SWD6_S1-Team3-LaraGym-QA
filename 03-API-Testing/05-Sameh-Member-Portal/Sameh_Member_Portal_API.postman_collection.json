@@ -1,0 +1,1340 @@
+{
+  "info": {
+    "name": "LaraGym - Member 5 API Tests",
+    "description": "Member #5: PUT /api/me and GET /api/me/attendance. Uses environment variables base_url and user_token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{user_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "00 - Auth",
+      "item": [
+        {
+          "name": "00 Member Login (saves user_token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const data = pm.response.json();",
+                  "const token = data.access_token || (data.data && data.data.access_token);",
+                  "",
+                  "pm.test(\"access_token is returned\", function () {",
+                  "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Logged in as a member (not admin)\", function () {",
+                  "    const user = data.user || (data.data && data.data.user);",
+                  "    pm.expect(user.is_admin).to.eql(false);",
+                  "});",
+                  "",
+                  "if (token) { pm.environment.set(\"user_token\", token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Runs first. Logs in as member2@example.com and saves access_token into the environment variable user_token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"member2@example.com\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Member 5 - Update Profile (PUT /api/me)",
+      "item": [
+        {
+          "name": "TC-01 Update all fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains profile and branches\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"profile\");",
+                  "    pm.expect(data.profile).to.be.an(\"object\");",
+                  "    pm.expect(data).to.have.property(\"branches\");",
+                  "});",
+                  "",
+                  "pm.test(\"profile.contact_number is updated\", function () {",
+                  "    pm.expect(pm.response.json().profile.contact_number).to.eql(\"+1 555 0199\");",
+                  "});",
+                  "",
+                  "pm.test(\"profile.address is updated\", function () {",
+                  "    pm.expect(pm.response.json().profile.address).to.eql(\"450 Fitness Ave\");",
+                  "});",
+                  "",
+                  "pm.test(\"profile.city is updated\", function () {",
+                  "    pm.expect(pm.response.json().profile.city).to.eql(\"Austin\");",
+                  "});",
+                  "",
+                  "pm.test(\"profile.state is updated\", function () {",
+                  "    pm.expect(pm.response.json().profile.state).to.eql(\"TX\");",
+                  "});",
+                  "",
+                  "pm.test(\"profile.country is updated\", function () {",
+                  "    pm.expect(pm.response.json().profile.country).to.eql(\"USA\");",
+                  "});",
+                  "",
+                  "pm.test(\"profile.postcode is updated\", function () {",
+                  "    pm.expect(pm.response.json().profile.postcode).to.eql(\"78701\");",
+                  "});",
+                  "",
+                  "pm.test(\"Name and email are not exposed as changed\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.email).to.eql(\"member2@example.com\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Positive: send all valid fields. Expected 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contact_number\": \"+1 555 0199\",\n  \"address\": \"450 Fitness Ave\",\n  \"city\": \"Austin\",\n  \"state\": \"TX\",\n  \"country\": \"USA\",\n  \"postcode\": \"78701\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-02 Update phone only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains profile and branches\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"profile\");",
+                  "    pm.expect(data.profile).to.be.an(\"object\");",
+                  "    pm.expect(data).to.have.property(\"branches\");",
+                  "});",
+                  "",
+                  "pm.test(\"profile.contact_number is updated\", function () {",
+                  "    pm.expect(pm.response.json().profile.contact_number).to.eql(\"+1 555 0200\");",
+                  "});",
+                  "",
+                  "pm.test(\"Name and email are not exposed as changed\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.email).to.eql(\"member2@example.com\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Positive: only contact_number. Expected 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contact_number\": \"+1 555 0200\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-03 Update address only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains profile and branches\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"profile\");",
+                  "    pm.expect(data.profile).to.be.an(\"object\");",
+                  "    pm.expect(data).to.have.property(\"branches\");",
+                  "});",
+                  "",
+                  "pm.test(\"profile.address is updated\", function () {",
+                  "    pm.expect(pm.response.json().profile.address).to.eql(\"12 Updated Street\");",
+                  "});",
+                  "",
+                  "pm.test(\"Name and email are not exposed as changed\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.email).to.eql(\"member2@example.com\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Positive: only address. Expected 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"12 Updated Street\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-04 Empty body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Profile still returned\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"profile\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Boundary: empty body. Actual behaviour: 200, no change.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-05 Phone > 20 chars",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test(\"Validation error returned for contact_number\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"errors\");",
+                  "    pm.expect(data.errors).to.have.property(\"contact_number\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Validation: 21 chars. Expected 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contact_number\": \"111111111111111111111\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-06 Address > 255 chars",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test(\"Validation error returned for address\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"errors\");",
+                  "    pm.expect(data.errors).to.have.property(\"address\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Validation: 256 chars. Expected 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-07 City > 100 chars",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test(\"Validation error returned for city\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"errors\");",
+                  "    pm.expect(data.errors).to.have.property(\"city\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Validation: 101 chars. Expected 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-08 No token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is unauthenticated\", function () {",
+                  "    pm.expect(pm.response.json().message).to.eql(\"unauthenticated\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Security: no Authorization. Expected 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"Austin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "TC-09 Invalid token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is unauthenticated\", function () {",
+                  "    pm.expect(pm.response.json().message).to.eql(\"unauthenticated\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Security: invalid bearer token. Expected 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"Austin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid_token_123",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-10 Name/email ignored (extra)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Name and email unchanged\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.email).to.eql(\"member2@example.com\");",
+                  "    pm.expect(data.email).to.not.eql(\"hacked@example.com\");",
+                  "    pm.expect(data.name).to.not.eql(\"Hacked Name\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "BR-048: name/email must not change. Actual: ignored by server.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hacked Name\",\n  \"email\": \"hacked@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Member 5 - Attendance (GET /api/me/attendance)",
+      "item": [
+        {
+          "name": "TC-01 All records",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has pagination fields\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"data\");",
+                  "    pm.expect(data.data).to.be.an(\"array\");",
+                  "    pm.expect(data).to.have.property(\"current_page\");",
+                  "    pm.expect(data).to.have.property(\"per_page\");",
+                  "    pm.expect(data).to.have.property(\"total\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ]
+            },
+            "description": "Positive: no filters. Expected 200."
+          }
+        },
+        {
+          "name": "TC-02 Filter Nov 2026 (Blocked: no data)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has pagination fields\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"data\");",
+                  "    pm.expect(data.data).to.be.an(\"array\");",
+                  "    pm.expect(data).to.have.property(\"current_page\");",
+                  "    pm.expect(data).to.have.property(\"per_page\");",
+                  "    pm.expect(data).to.have.property(\"total\");",
+                  "});",
+                  "",
+                  "const rows = pm.response.json().data;",
+                  "if (rows.length === 0) {",
+                  "    pm.test.skip(\"Blocked: no attendance data to verify month filter 2026-11\");",
+                  "} else {",
+                  "    pm.test(\"All records belong to 2026-11\", function () {",
+                  "        rows.forEach(r => pm.expect(String(r.checked_in_at)).to.include(\"2026-11\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance?month=2026-11",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-11"
+                }
+              ]
+            },
+            "description": "Blocked: member has no attendance rows (admin check-ins go to Activity, not Attendance)."
+          }
+        },
+        {
+          "name": "TC-03 Filter Oct 2026 (Blocked: no data)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has pagination fields\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"data\");",
+                  "    pm.expect(data.data).to.be.an(\"array\");",
+                  "    pm.expect(data).to.have.property(\"current_page\");",
+                  "    pm.expect(data).to.have.property(\"per_page\");",
+                  "    pm.expect(data).to.have.property(\"total\");",
+                  "});",
+                  "",
+                  "const rows = pm.response.json().data;",
+                  "if (rows.length === 0) {",
+                  "    pm.test.skip(\"Blocked: no attendance data to verify month filter 2026-10\");",
+                  "} else {",
+                  "    pm.test(\"All records belong to 2026-10\", function () {",
+                  "        rows.forEach(r => pm.expect(String(r.checked_in_at)).to.include(\"2026-10\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance?month=2026-10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-10"
+                }
+              ]
+            },
+            "description": "Blocked: same reason as TC-02."
+          }
+        },
+        {
+          "name": "TC-04 Month with no visits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has pagination fields\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"data\");",
+                  "    pm.expect(data.data).to.be.an(\"array\");",
+                  "    pm.expect(data).to.have.property(\"current_page\");",
+                  "    pm.expect(data).to.have.property(\"per_page\");",
+                  "    pm.expect(data).to.have.property(\"total\");",
+                  "});",
+                  "",
+                  "pm.test(\"Data list is empty\", function () {",
+                  "    pm.expect(pm.response.json().data).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance?month=2020-01",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2020-01"
+                }
+              ]
+            },
+            "description": "Empty state: month without visits. Expected 200 and empty list."
+          }
+        },
+        {
+          "name": "TC-05 Page 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has pagination fields\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"data\");",
+                  "    pm.expect(data.data).to.be.an(\"array\");",
+                  "    pm.expect(data).to.have.property(\"current_page\");",
+                  "    pm.expect(data).to.have.property(\"per_page\");",
+                  "    pm.expect(data).to.have.property(\"total\");",
+                  "});",
+                  "",
+                  "pm.test(\"current_page is 1 and per_page is 15\", function () {",
+                  "    const d = pm.response.json();",
+                  "    pm.expect(d.current_page).to.eql(1);",
+                  "    pm.expect(d.per_page).to.eql(15);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance?page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                }
+              ]
+            },
+            "description": "Pagination: first page."
+          }
+        },
+        {
+          "name": "TC-06 Page 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has pagination fields\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"data\");",
+                  "    pm.expect(data.data).to.be.an(\"array\");",
+                  "    pm.expect(data).to.have.property(\"current_page\");",
+                  "    pm.expect(data).to.have.property(\"per_page\");",
+                  "    pm.expect(data).to.have.property(\"total\");",
+                  "});",
+                  "",
+                  "pm.test(\"current_page is 2\", function () {",
+                  "    pm.expect(pm.response.json().current_page).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance?page=2&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                }
+              ]
+            },
+            "description": "Pagination: second page. Actual: 200, empty data, no error."
+          }
+        },
+        {
+          "name": "TC-07 No token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is unauthenticated\", function () {",
+                  "    pm.expect(pm.response.json().message).to.eql(\"unauthenticated\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ]
+            },
+            "description": "Security: no Authorization. Expected 401.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "TC-08 Invalid token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is unauthenticated\", function () {",
+                  "    pm.expect(pm.response.json().message).to.eql(\"unauthenticated\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ]
+            },
+            "description": "Security: invalid bearer token. Expected 401.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid_token_123",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "TC-09 Order newest first (Blocked: no data)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has pagination fields\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"data\");",
+                  "    pm.expect(data.data).to.be.an(\"array\");",
+                  "    pm.expect(data).to.have.property(\"current_page\");",
+                  "    pm.expect(data).to.have.property(\"per_page\");",
+                  "    pm.expect(data).to.have.property(\"total\");",
+                  "});",
+                  "",
+                  "const rows = pm.response.json().data;",
+                  "if (rows.length < 2) {",
+                  "    pm.test.skip(\"Blocked: need at least 2 attendance records to verify order\");",
+                  "} else {",
+                  "    pm.test(\"Newest first (checked_in_at DESC)\", function () {",
+                  "        for (let i = 1; i < rows.length; i++) {",
+                  "            pm.expect(new Date(rows[i-1].checked_in_at).getTime()).to.be.at.least(new Date(rows[i].checked_in_at).getTime());",
+                  "        }",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ]
+            },
+            "description": "Blocked: needs at least 2 attendance rows."
+          }
+        },
+        {
+          "name": "TC-10 Data isolation (Blocked: no data)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has pagination fields\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property(\"data\");",
+                  "    pm.expect(data.data).to.be.an(\"array\");",
+                  "    pm.expect(data).to.have.property(\"current_page\");",
+                  "    pm.expect(data).to.have.property(\"per_page\");",
+                  "    pm.expect(data).to.have.property(\"total\");",
+                  "});",
+                  "",
+                  "const rows = pm.response.json().data;",
+                  "if (rows.length === 0) {",
+                  "    pm.test.skip(\"Blocked: no attendance data to verify isolation\");",
+                  "} else {",
+                  "    pm.test(\"All records belong to the logged-in member\", function () {",
+                  "        const ids = [...new Set(rows.map(r => r.user_id))];",
+                  "        pm.expect(ids.length).to.eql(1);",
+                  "        pm.expect(ids[0]).to.eql(2);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ]
+            },
+            "description": "Blocked: needs attendance data."
+          }
+        },
+        {
+          "name": "TC-11 Invalid month format (extra)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid month format is rejected with 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me/attendance?month=abc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "abc"
+                }
+              ]
+            },
+            "description": "BR-054: month must be YYYY-MM. Expected 422 for month=abc (validation best practice). Actual so far: 200 + empty list, so this test FAILS by design (defect candidate, Minor)."
+          }
+        }
+      ]
+    }
+  ]
+}

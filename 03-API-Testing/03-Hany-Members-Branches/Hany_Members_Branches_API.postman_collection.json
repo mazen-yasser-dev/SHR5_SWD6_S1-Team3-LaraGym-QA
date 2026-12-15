@@ -1,0 +1,1492 @@
+{
+  "info": {
+    "name": "LaraGym API - Admin Member Management (Trimmed)",
+    "description": "Trimmed suite for the Admin Member Management slice (US-013, US-014, US-017, US-018): 22 requests, 2-4 assertions each. Three endpoints under test (PUT/DELETE /api/users/{user}, POST /api/users/{user}/branches) plus the auth and the create that the member id depends on. Base URL: https://laragym-depi-team3-d1e6e3cd2e67.herokuapp.com (Staging).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://laragym-depi-team3-d1e6e3cd2e67.herokuapp.com",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "member_email",
+      "value": "member2@example.com",
+      "type": "string"
+    },
+    {
+      "key": "member_password",
+      "value": "password",
+      "type": "string"
+    },
+    {
+      "key": "new_member_email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "new_member_name",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "new_member_password",
+      "value": "welcome123",
+      "type": "string"
+    },
+    {
+      "key": "branch_id_1",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "branch_id_2",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "nonexistent_user_id",
+      "value": "999999",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Auth",
+      "description": "Two logins only: the admin token every protected request inherits, and a member token for the two 403 cases.",
+      "item": [
+        {
+          "name": "[AUTH-01] Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Public endpoint. Returns a Sanctum token for the default admin and stores it in {{token}} / {{admin_token}}; the admin id goes to {{admin_id}} so the self-delete case never hard-codes id 1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@admin.com\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 and a JSON body\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Admin token is issued and saved to {{token}}\", function () {",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.access_token, \"access_token missing\").to.be.a(\"string\");",
+                  "    pm.expect(body.access_token.length).to.be.above(10);",
+                  "    pm.environment.set(\"token\", body.access_token);",
+                  "    pm.environment.set(\"admin_token\", body.access_token);",
+                  "});",
+                  "pm.test(\"The account is the admin and {{admin_id}} is saved\", function () {",
+                  "    pm.expect(body.user.email).to.eql(\"admin@admin.com\");",
+                  "    pm.expect(body.user.is_admin).to.eql(true);",
+                  "    pm.environment.set(\"admin_id\", body.user.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[AUTH-02] Member Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Logs in as a seeded member ({{member_email}} / {{member_password}}) to get the non-admin token the two 403 cases need. A seeded account keeps this request independent of the POST /api/users 500 (BR-015), so the member token is always available.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{member_email}}\",\n  \"password\": \"{{member_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 and a JSON body\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Member token is issued and saved to {{user_token}}\", function () {",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.access_token, \"access_token missing - update {{member_email}} / {{member_password}}\").to.be.a(\"string\");",
+                  "    pm.environment.set(\"user_token\", body.access_token);",
+                  "});",
+                  "pm.test(\"The logged in account is a member, not an admin\", function () {",
+                  "    pm.expect(body.user.is_admin).to.eql(false);",
+                  "    pm.expect(body.user.email).to.eql(pm.environment.get(\"member_email\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - POST /api/users (create the test member)",
+      "description": "Creates the member the PUT, branches and DELETE cases work on, and stores its id in {{user_id}}.",
+      "item": [
+        {
+          "name": "[MEM-01] Create the test member (AC-049)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "description": "US-013 AC-049. On Staging the create answers 500 (Symfony Mailer, SMTP 530) although the member IS created (BR-015), so the case accepts 201 or that known 500 and then resolves the new id with GET /api/users?filter[email]= into {{user_id}}. That id is what keeps every later URL from going out as /api/users//branches.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{new_member_name}}\",\n  \"email\": \"{{new_member_email}}\",\n  \"password\": \"{{new_member_password}}\",\n  \"password_confirmation\": \"{{new_member_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Unique identity per run so the collection can be run again and again.",
+                  "const stamp = Date.now();",
+                  "pm.environment.set(\"new_member_email\", \"api.test.\" + stamp + \"@example.com\");",
+                  "pm.environment.set(\"new_member_name\", \"API Test Member \" + stamp);",
+                  "pm.environment.set(\"user_id\", \"\");",
+                  "console.log(\"Creating member: \" + pm.environment.get(\"new_member_email\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201, or the known 500 from the mailer (BR-015)\", function () {",
+                  "    pm.expect([201, 500], \"unexpected status \" + pm.response.code).to.include(pm.response.code);",
+                  "    if (pm.response.code === 500) {",
+                  "        console.warn(\"BR-015: 500 Symfony Mailer (530 5.7.0 Authentication required) although the member is created.\");",
+                  "    }",
+                  "});",
+                  "pm.test(\"Response body is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "pm.test(\"The member exists and {{user_id}} is resolved with filter[email]\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"base_url\") + \"/api/users?filter[email]=\" + encodeURIComponent(pm.environment.get(\"new_member_email\")),",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\", \"Authorization\": \"Bearer \" + pm.environment.get(\"admin_token\") }",
+                  "    }, function (err, res) {",
+                  "        pm.expect(err, \"list request failed\").to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const rows = (res.json() && res.json().data) || [];",
+                  "        pm.expect(rows, \"the new member is not returned by filter[email]\").to.have.lengthOf.at.least(1);",
+                  "        pm.environment.set(\"user_id\", rows[0].id);",
+                  "        pm.expect(Number(pm.environment.get(\"user_id\")), \"{{user_id}} is empty - later URLs would go out as /api/users//branches\").to.be.above(0);",
+                  "        done();",
+                  "    });",
+                  "});",
+                  "pm.test(\"The response explains the outcome (201 success, or the mailer exception)\", function () {",
+                  "    const body = pm.response.json();",
+                  "    if (pm.response.code === 201) {",
+                  "        pm.expect(body.success).to.eql(true);",
+                  "    } else {",
+                  "        pm.expect(String(body.message), \"no mailer message in the 500 body\").to.include(\"530\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - PUT /api/users/{user}",
+      "description": "",
+      "item": [
+        {
+          "name": "[UPD-01] Update the member name (AC-052)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "US-014 AC-052: the admin edits the member's data. The name change is accepted and returned.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated By API Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 and a JSON body\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"The updated user is the member under test\", function () {",
+                  "    pm.expect(body.id).to.eql(Number(pm.environment.get(\"user_id\")));",
+                  "});",
+                  "pm.test(\"The new name is returned and the account is still a member\", function () {",
+                  "    pm.expect(body.name).to.eql(\"Updated By API Test\");",
+                  "    pm.expect(body.is_admin).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[UPD-02] Update the profile fields and read them back (AC-052)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "US-014 AC-052: the profile block is saved, then verified with a follow-up GET /api/users/{user}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contact_number\": \"+20 100 000 0000\",\n  \"address\": \"12 Nile Street\",\n  \"city\": \"Giza\",\n  \"state\": \"Giza\",\n  \"country\": \"EG\",\n  \"postcode\": \"12511\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 and a JSON body\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"The updated user is the member under test\", function () {",
+                  "    pm.expect(body.id).to.eql(Number(pm.environment.get(\"user_id\")));",
+                  "});",
+                  "pm.test(\"The profile fields are persisted (follow-up GET)\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"base_url\") + \"/api/users/\" + pm.environment.get(\"user_id\"),",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\", \"Authorization\": \"Bearer \" + pm.environment.get(\"admin_token\") }",
+                  "    }, function (err, res) {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const user = res.json();",
+                  "        pm.expect(user.profile, \"profile block is missing\").to.be.an(\"object\");",
+                  "        pm.expect(user.profile.city).to.eql(\"Giza\");",
+                  "        pm.expect(user.profile.postcode).to.eql(\"12511\");",
+                  "        done();",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[UPD-03] Turn the newsletter on and read it back (AC-054)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "US-014 AC-054: the newsletter flag is part of the profile and must survive the update.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newsletter\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 and a JSON body\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"The updated user is the member under test\", function () {",
+                  "    pm.expect(body.id).to.eql(Number(pm.environment.get(\"user_id\")));",
+                  "});",
+                  "pm.test(\"profile.newsletter is 1 on the follow-up GET (AC-054)\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"base_url\") + \"/api/users/\" + pm.environment.get(\"user_id\"),",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\", \"Authorization\": \"Bearer \" + pm.environment.get(\"admin_token\") }",
+                  "    }, function (err, res) {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const user = res.json();",
+                  "        pm.expect(user.profile, \"profile block is missing\").to.be.an(\"object\");",
+                  "        pm.expect(Number(user.profile.newsletter), \"newsletter was not saved\").to.eql(1);",
+                  "        done();",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[UPD-04] Update to an email that belongs to another account (BR-002)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "Uniqueness must be refused. The docs answer a duplicate email with 422 + errors.email on POST; here the API answers 400 with a flat message (BR-002).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@admin.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"The duplicate email is refused with 400 (BR-002: docs say 422)\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"The message names the uniqueness rule\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message).to.eql(\"email must be unique\");",
+                  "});",
+                  "pm.test(\"No field-level errors object is returned (BR-002)\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body, \"a validation error should carry errors.email\").to.not.have.property(\"errors\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[UPD-05] Update the name with a number (wrong type)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "Type validation on the edit endpoint: 422 with errors.name.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": 12345\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"The validation error is attached to name\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property(\"errors\");",
+                  "    pm.expect(body.errors).to.have.property(\"name\");",
+                  "    pm.expect(body.errors[\"name\"]).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"No server error\", function () {",
+                  "    pm.expect(pm.response.code).to.be.below(500);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[UPD-06] Change the status to suspended (AC-053, BR-004)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "US-014 AC-053: an admin suspends a member. UserController@update answers 200 but drops the field, so the member keeps full access (BR-004).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"suspended\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 and a JSON body\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"The response still reports status active after the accepted update\", function () {",
+                  "    pm.expect(body.id).to.eql(Number(pm.environment.get(\"user_id\")));",
+                  "    pm.expect(body.status).to.eql(\"active\");",
+                  "});",
+                  "pm.test(\"status is still active on the follow-up GET (BR-004)\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"base_url\") + \"/api/users/\" + pm.environment.get(\"user_id\"),",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\", \"Authorization\": \"Bearer \" + pm.environment.get(\"admin_token\") }",
+                  "    }, function (err, res) {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        pm.expect(res.json().status, \"status changed - BR-004 may be fixed, update the bug report\").to.eql(\"active\");",
+                  "        done();",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[UPD-07] Update without an Authorization header",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "The edit route must reject an unauthenticated caller.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Anonymous Edit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"The message is unauthenticated\", function () {",
+                  "    pm.expect(pm.response.json().message).to.eql(\"unauthenticated\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[UPD-08] Member token edits a member through the admin endpoint",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "A member token must not reach the admin edit route.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Self Escalation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"The message is the documented role refusal\", function () {",
+                  "    pm.expect(pm.response.json().message).to.eql(\"You are not allowed to access resource.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - POST /api/users/{user}/branches",
+      "description": "",
+      "item": [
+        {
+          "name": "[BRN-01] Assign two branches (AC-061)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}/branches",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}",
+                "branches"
+              ]
+            },
+            "description": "US-017 AC-061: the admin assigns branches to the member; both must appear on the member.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": [\n    \"{{branch_id_1}}\",\n    \"{{branch_id_2}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 and success true\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().success).to.eql(true);",
+                  "});",
+                  "pm.test(\"The member carries both branches (follow-up GET)\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"base_url\") + \"/api/users/\" + pm.environment.get(\"user_id\") + \"/branches\",",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\", \"Authorization\": \"Bearer \" + pm.environment.get(\"admin_token\") }",
+                  "    }, function (err, res) {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const ids = res.json().map(function (b) { return b.id; }).sort();",
+                  "        pm.expect(ids).to.eql([Number(pm.environment.get(\"branch_id_1\")), Number(pm.environment.get(\"branch_id_2\"))].sort());",
+                  "        done();",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[BRN-02] Remove one branch by syncing a single id (AC-062)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}/branches",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}",
+                "branches"
+              ]
+            },
+            "description": "US-017 AC-062: posting a shorter list replaces the assignment, so the second branch is removed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": [\n    \"{{branch_id_1}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 and success true\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().success).to.eql(true);",
+                  "});",
+                  "pm.test(\"Only the remaining branch is attached (follow-up GET)\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"base_url\") + \"/api/users/\" + pm.environment.get(\"user_id\") + \"/branches\",",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\", \"Authorization\": \"Bearer \" + pm.environment.get(\"admin_token\") }",
+                  "    }, function (err, res) {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const branches = res.json();",
+                  "        pm.expect(branches).to.have.lengthOf(1);",
+                  "        pm.expect(branches[0].id).to.eql(Number(pm.environment.get(\"branch_id_1\")));",
+                  "        done();",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[BRN-03] Try to clear every branch with an empty array (AC-063, BR-010)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}/branches",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}",
+                "branches"
+              ]
+            },
+            "description": "US-017 AC-063: removing the last branch. required|array rejects [] so the last branch can never be removed (BR-010).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422 - the empty list is rejected (BR-010)\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"The error is attached to branches\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.errors, \"errors object missing\").to.have.property(\"branches\");",
+                  "    pm.expect(body.errors[\"branches\"]).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"The member still keeps its branch (follow-up GET)\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"base_url\") + \"/api/users/\" + pm.environment.get(\"user_id\") + \"/branches\",",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\", \"Authorization\": \"Bearer \" + pm.environment.get(\"admin_token\") }",
+                  "    }, function (err, res) {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const branches = res.json();",
+                  "        pm.expect(branches, \"branches were cleared even though the request failed\").to.have.lengthOf(1);",
+                  "        done();",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[BRN-04] Assign a branch id that does not exist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}/branches",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}",
+                "branches"
+              ]
+            },
+            "description": "A branch id outside the branches table must be a validation error, not a 500.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": [\n    999999\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"The error is attached to branches.0\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.errors).to.have.property(\"branches.0\");",
+                  "    pm.expect(body.errors[\"branches.0\"]).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"No server error\", function () {",
+                  "    pm.expect(pm.response.code).to.be.below(500);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[BRN-05] Send the request without the branches key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}/branches",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}",
+                "branches"
+              ]
+            },
+            "description": "The branches field is required; an empty body must be a 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"The error is attached to branches\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.errors).to.have.property(\"branches\");",
+                  "    pm.expect(body.errors[\"branches\"]).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"No server error\", function () {",
+                  "    pm.expect(pm.response.code).to.be.below(500);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[BRN-06] Assign branches to a user id that does not exist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{nonexistent_user_id}}/branches",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{nonexistent_user_id}}",
+                "branches"
+              ]
+            },
+            "description": "Route model binding must answer 404 for an unknown member.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": [\n    \"{{branch_id_1}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"The message names the missing model\", function () {",
+                  "    pm.expect(String(pm.response.json().message).toLowerCase()).to.include(\"no query results for model\");",
+                  "});",
+                  "pm.test(\"No server error\", function () {",
+                  "    pm.expect(pm.response.code).to.be.below(500);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[BRN-07] Assign branches without an Authorization header",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}/branches",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}",
+                "branches"
+              ]
+            },
+            "description": "The branch sync is an admin route and must reject anonymous callers.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": [\n    \"{{branch_id_1}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"The message is unauthenticated\", function () {",
+                  "    pm.expect(pm.response.json().message).to.eql(\"unauthenticated\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[BRN-08] Member token assigns branches to a member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}/branches",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}",
+                "branches"
+              ]
+            },
+            "description": "A member token must not reach the admin branch sync.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": [\n    \"{{branch_id_1}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"The message is the documented role refusal\", function () {",
+                  "    pm.expect(pm.response.json().message).to.eql(\"You are not allowed to access resource.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - DELETE /api/users/{user}",
+      "description": "",
+      "item": [
+        {
+          "name": "[DEL-01] Delete the test member (AC-064)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "US-018 AC-064: deleting a regular member answers 204 and the member is gone on the next read."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 with an empty body\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.eql(\"\");",
+                  "});",
+                  "pm.test(\"The member is gone on the follow-up GET (AC-064)\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"base_url\") + \"/api/users/\" + pm.environment.get(\"user_id\"),",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\", \"Authorization\": \"Bearer \" + pm.environment.get(\"admin_token\") }",
+                  "    }, function (err, res) {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code, \"the member still exists after a 204 delete\").to.eql(404);",
+                  "        done();",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[DEL-02] Admin cannot delete its own account (AC-065, BR-003)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{admin_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{admin_id}}"
+              ]
+            },
+            "description": "US-018 AC-065: the self-protection rule. The API answers 401 'you are not allowed to do this to yourself' where 403 is correct (BR-003), so the case accepts either refusal and then proves the admin still exists."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"The self-delete is refused (401 now, 403 expected - BR-003)\", function () {",
+                  "    pm.expect([401, 403], \"unexpected status \" + pm.response.code).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"The message explains the self-protection rule\", function () {",
+                  "    pm.expect(String(pm.response.json().message).toLowerCase()).to.include(\"not allowed\");",
+                  "});",
+                  "pm.test(\"The admin account still exists (AC-065)\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"base_url\") + \"/api/users/\" + pm.environment.get(\"admin_id\"),",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\", \"Authorization\": \"Bearer \" + pm.environment.get(\"admin_token\") }",
+                  "    }, function (err, res) {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code, \"the admin account was deleted by a refused request\").to.eql(200);",
+                  "        done();",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[CLN-01] Cleanup - delete the test member again and prove nothing is left",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "Cleanup. Idempotent: 204 if DEL-01 did not run or failed, 404 when the member is already gone. The follow-up list call proves the run left no member behind with its generated email."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cleanup delete is idempotent (204, or 404 when already deleted)\", function () {",
+                  "    pm.expect([204, 404], \"unexpected status \" + pm.response.code).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"No member is left with this run's email\", function (done) {",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get(\"base_url\") + \"/api/users?filter[email]=\" + encodeURIComponent(pm.environment.get(\"new_member_email\")),",
+                  "        method: \"GET\",",
+                  "        header: { \"Accept\": \"application/json\", \"Authorization\": \"Bearer \" + pm.environment.get(\"admin_token\") }",
+                  "    }, function (err, res) {",
+                  "        pm.expect(err).to.be.null;",
+                  "        pm.expect(res.code).to.eql(200);",
+                  "        const rows = (res.json() && res.json().data) || [];",
+                  "        pm.expect(rows, \"a test member was left behind\").to.have.lengthOf(0);",
+                  "        done();",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
