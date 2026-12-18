@@ -10,7 +10,7 @@
 > **Technical Supervisor:** Eng. Basil Abdelsalam · **Date:** December 2026
 
 <p align="center">
-  <img src="04-Graduation-Deliverables/LaraGym_Team3_Infographic_1920x1080.png" alt="LaraGym Team 3 QA Infographic" width="100%" />
+  <img src="04-Graduation-Deliverables/LaraGym_Team3_DEPI_Roadmap_Infographic_2560x1440.png" alt="LaraGym Team 3 DEPI Roadmap Infographic" width="100%" />
 </p>
 
 ---
@@ -61,6 +61,8 @@ SHR5_SWD6_S1-Team3-LaraGym-QA/
 │   ├── src/                                       # 20 Page Objects + 5 Test Classes + BaseTest + TestConfig + TestListeners
 │   └── test-output/ResultsReport.html             # Verified Spark HTML ExtentReport (9 PASS + 1 Real Bug Screenshot)
 ├── 03-API-Testing/
+│   ├── Team3_LaraGym_Unified_API_Suite.postman_collection.json  # Unified 107-request Postman Suite (All 5 Members)
+│   ├── Team3_LaraGym_Unified_Staging.postman_environment.json   # Unified Staging Environment (27 Variables)
 │   ├── API_DOCUMENTATION.md                       # Complete LaraGym REST API Specification
 │   ├── api-documentation.html                     # Interactive HTML API reference
 │   ├── 01-Mazen-Subscriptions/                    # Postman Collection + Environment + Excel Test Cases
@@ -69,13 +71,11 @@ SHR5_SWD6_S1-Team3-LaraGym-QA/
 │   ├── 04-Ibrahim-Catalog-Packages/               # Postman Collection + Environment + Excel Test Cases
 │   └── 05-Sameh-Member-Portal/                    # Postman Collection + Environment + Excel Test Cases
 └── 04-Graduation-Deliverables/
+    ├── LaraGym_Team3_DEPI_Roadmap_Infographic_2560x1440.png # 2K (16:9) Executive DEPI Roadmap Infographic
     ├── LaraGym_Team3_Graduation_Video_1080p.mp4   # 3-Minute Full HD Project Demo Video (02:57)
-    ├── LaraGym_Team3_Infographic_1920x1080.png    # 16:9 Executive QA Infographic (ITC & DEPI branded)
     ├── LaraGym_Team3_Graduation_Presentation.pptx # 15-Slide Official DEPI Graduation Presentation
     ├── LaraGym_Team3_Graduation_Presentation.pdf  # Backup PDF Presentation
-    ├── LaraGym_Team3_Graduation_Booklet.pdf       # 10-Page 7-Chapter Graduation Booklet + ITC Submission Form
-    ├── LaraGym_Team3_Discussion_Script.md         # 5-Member Live Discussion Walkthrough & Top 10 Q&A
-    └── LaraGym_Team3_Video_3Min_Script.md         # Video Storyboard & Shot List
+    └── LaraGym_Team3_Graduation_Booklet.pdf       # 10-Page 7-Chapter Graduation Booklet + ITC Submission Form
 ```
 
 ---
@@ -120,9 +120,9 @@ mvn clean test -Dbrowser=edge
 After execution, open `02-Web-Automation/test-output/ResultsReport.html` in any browser to inspect pass/fail metrics, execution timeline, and embedded Base64 failure screenshots.
 
 ### 2. Run the Postman REST API Collections
-1. Open **Postman** and import any member's `.postman_collection.json` + `.postman_environment.json` from `03-API-Testing/`.
-2. Select the imported Environment in the top-right dropdown.
-3. Click **Run Collection** — authentication tokens are chained automatically via test scripts, and cleanup requests restore Staging data at the end.
+1. Open **Postman** and import the unified suite (`03-API-Testing/Team3_LaraGym_Unified_API_Suite.postman_collection.json` + `Team3_LaraGym_Unified_Staging.postman_environment.json`) — or import any individual member's folder.
+2. Select **LaraGym Team 3 — Unified Staging Environment** in the top-right dropdown.
+3. Click **Run Collection** (or run any single member folder) — authentication tokens are chained automatically via test scripts, and cleanup requests restore Staging data at the end.
 
 ---
 
